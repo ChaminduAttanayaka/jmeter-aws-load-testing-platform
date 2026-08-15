@@ -185,4 +185,4 @@ publishing them.
 
 ## License
 
-MIT
+MIT License. See [LICENSE](LICENSE).
