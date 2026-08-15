@@ -6,15 +6,15 @@
  */
 
 def aws_service_user_credentials_id = 'AWS'
-def aws_service_role_account_id = '123456789012'
-def aws_service_role_account_name = 'ExampleJMeterRole'
-def aws_region = env.AWS_REGION ?: 'us-east-1'
+def aws_service_role_account_id = '${AWS_ACCOUNT_ID}'
+def aws_service_role_account_name = 'SharedOrganizationAccountAccessRole'
+def aws_region = 'ap-southeast-1'
 
-def s3_input_bucket = env.S3_INPUT_BUCKET ?: 'my-jmeter-input'
-def s3_result_bucket = env.S3_RESULT_BUCKET ?: 'my-jmeter-results'
+def s3_input_bucket = 'your-jmeter-input-bucket'
+def s3_result_bucket = 'your-jmeter-results-bucket'
 
-def ec2_name_tag = env.EC2_NAME_TAG ?: 'jmeter-load-generator'
-def ec2_runner = env.EC2_RUNNER ?: '/opt/jmeter/run-test.sh'
+def ec2_name_tag = 'jmeter-load-generator'
+def ec2_runner = '/opt/jmeter/run-test.sh'
 
 pipeline {
     agent any
@@ -248,9 +248,33 @@ JENKINS_JOB_NAME=${safeJobName}
         stage('Run JMeter on EC2') {
             steps {
                 script {
-                    def expectedSeconds = params.DURATION.toInteger() + params.RAMP_UP.toInteger()
-                    def command = "sudo ${ec2_runner} '${env.S3_INPUT_URI}' '${env.S3_RESULT_URI}' '${env.BUILD_NUMBER}'"
-                    writeFile file: 'ssm-parameters.json', text: groovy.json.JsonOutput.toJson([commands: [command]])
+                    def expectedSeconds =
+                        params.DURATION.toInteger() +
+                        params.RAMP_UP.toInteger()
+
+                    // Dynamic/common timeout configuration.
+                    // AWS-RunShellScript defaults to 3600 seconds unless
+                    // executionTimeout is explicitly provided.
+                    //
+                    // No per-test hard coding is required:
+                    // SSM timeout = DURATION + RAMP_UP + grace.
+                    def ssmGraceSeconds = 7200
+                    def ssmExecutionTimeout =
+                        expectedSeconds + ssmGraceSeconds
+
+                    def command =
+                        "sudo ${ec2_runner} " +
+                        "'${env.S3_INPUT_URI}' " +
+                        "'${env.S3_RESULT_URI}' " +
+                        "'${env.BUILD_NUMBER}'"
+
+                    writeFile(
+                        file: 'ssm-parameters.json',
+                        text: groovy.json.JsonOutput.toJson([
+                            commands: [command],
+                            executionTimeout: ["${ssmExecutionTimeout}"]
+                        ])
+                    )
 
                     env.SSM_COMMAND_ID = sh(
                         script: """
@@ -259,7 +283,7 @@ JENKINS_JOB_NAME=${safeJobName}
                               --document-name 'AWS-RunShellScript' \\
                               --comment 'JMeter Jenkins build ${env.BUILD_NUMBER}' \\
                               --parameters file://ssm-parameters.json \\
-                              --timeout-seconds '${expectedSeconds + 7200}' \\
+                              --timeout-seconds '${ssmExecutionTimeout}' \\
                               --region '${aws_region}' \\
                               --query 'Command.CommandId' \\
                               --output text
@@ -268,6 +292,9 @@ JENKINS_JOB_NAME=${safeJobName}
                     ).trim()
 
                     echo "SSM Command ID: ${env.SSM_COMMAND_ID}"
+                    echo "Requested test + ramp-up: ${expectedSeconds} seconds"
+                    echo "SSM grace: ${ssmGraceSeconds} seconds"
+                    echo "SSM execution timeout: ${ssmExecutionTimeout} seconds"
 
                     // No Jenkins timeout wrapper: long tests can run 6h+ without Jenkinsfile aborting them.
                     waitUntil {

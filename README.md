@@ -1,188 +1,234 @@
-# JMeter EC2 Load Testing Framework
+# JMeter EC2 m7i.4xlarge - Final Fine-Tuned Package
 
-A reusable Apache JMeter load-testing framework using **Jenkins, Amazon S3,
-AWS Systems Manager, EC2, Docker, and JMeter** to run API performance tests on
-a dedicated load generator.
+## Target
 
-## Highlights
-
-- Jenkins orchestration without SSH
-- Dedicated EC2 load generator
-- Dockerized Apache JMeter 5.6.3
-- Requests-per-minute (RPM) throughput control
-- Postman collection/environment conversion
-- Optional mTLS support
-- Auth-token acquisition and refresh
-- JTL + standard JMeter HTML dashboard
-- Custom smart detailed report
-- Remote cleanup on success/failure/abort
-- Temporary S3 input cleanup
-- EC2-side watchdog for orphaned tests
+- EC2: `m7i.4xlarge`
+- Architecture: `x86_64` / `linux/amd64`
+- vCPU: 16
+- RAM: 64 GiB
+- Docker CPU cap: 16
+- Docker memory cap: 60 GiB
+- Docker swap cap: 60 GiB
+- nofile: 131072
+- JMeter: non-GUI
+- JVM: Xms8g / Xmx48g / MaxMetaspaceSize=1g / G1GC
 
 ## Architecture
 
-```text
-Jenkins Agent
-      |
-      | upload temporary inputs
-      v
-Amazon S3
-      |
-      | SSM Run Command
-      v
-Dedicated EC2 Load Generator
-      |
-      v
-Docker + Apache JMeter
-      |
-      +----> Target APIs
-      |
-      +----> JTL / HTML / Smart Report
-                    |
-                    v
-                   S3
-```
+Jenkins agent -> S3 input -> SSM Run Command -> dedicated m7i EC2 ->
+Docker/JMeter -> target APIs -> S3 results -> Jenkins verification.
 
-See [`docs/architecture.md`](docs/architecture.md).
+The Jenkins agent and JMeter EC2 are separate machines. The JMeter host
+does not need to be a Jenkins agent.
 
-## Repository Layout
+## Removed from the JMeter runtime
 
-```text
-.
-├── Dockerfile
-├── pipeline.groovy
-├── entrypoint.sh
-├── run-test.sh
-├── prepare-jmeter-ec2.sh
-├── build-push.sh
-├── scripts/
-│   ├── prepare-test.py
-│   ├── generate-report.py
-│   └── auth0-token.py
-├── config/
-│   └── runtime.env.example
-├── examples/
-│   ├── collection.example.json
-│   └── environment.example.json
-├── docs/
-│   └── architecture.md
-├── SECURITY.md
-├── .gitignore
-└── LICENSE
-```
+- JVM heap/memory inspector
+- monitor-jvm.sh
+- jcmd diagnostic dependency
+- Native Memory Tracking
+- ECS/Fargate memory inspection
+- DNS/network pre-checks
+- bind-tools
+- netcat
+- iproute2
+- procps
+- curl
+- jq
+- pip
+- unzip
 
+TLS, Auth0, S3, JMeter HTTP networking, mTLS and report generation remain.
 
-## Infrastructure as Code
-
-A complete Terraform layer is included under [`terraform/`](terraform/).
-
-It provisions the dedicated EC2 load generator, IAM/SSM access, S3 input and
-result storage, ECR, security group, encrypted storage, and optional CloudWatch
-log group while reusing an existing VPC/subnet.
+## Build image
 
 ```bash
-cd terraform
-cp terraform.tfvars.example terraform.tfvars
-terraform init
-terraform plan
-terraform apply
-```
-
-See [`terraform/README.md`](terraform/README.md) for the full deployment guide.
-
-## Prerequisites
-
-- AWS account
-- Jenkins agent with AWS CLI
-- Dedicated Linux EC2 load generator
-- AWS Systems Manager Agent online
-- Docker
-- Amazon ECR repository
-- S3 input and result buckets
-- IAM permissions for EC2 Describe, SSM Run Command, S3, and ECR
-
-## Jenkins Environment
-
-```text
-AWS_REGION=us-east-1
-S3_INPUT_BUCKET=my-jmeter-input
-S3_RESULT_BUCKET=my-jmeter-results
-EC2_NAME_TAG=jmeter-load-generator
-EC2_RUNNER=/opt/jmeter/run-test.sh
-JMETER_CONTAINER_NAME=jmeter-loadtest
-```
-
-## Build and Push
-
-```bash
-export AWS_REGION=us-east-1
-export JMETER_IMAGE=123456789012.dkr.ecr.us-east-1.amazonaws.com/jmeter-loadtest:latest
 ./build-push.sh
+```
+
+Default target:
+
+```text
+linux/amd64
+${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/jmeter-loadtest:latest
 ```
 
 ## Prepare EC2
 
-```bash
-chmod +x prepare-jmeter-ec2.sh
-sudo ./prepare-jmeter-ec2.sh
+Copy `prepare-jmeter-ec2-m7i.sh` and run:
 
+```bash
+chmod +x prepare-jmeter-ec2-m7i.sh
+sudo ./prepare-jmeter-ec2-m7i.sh
+```
+
+Then install the runner:
+
+```bash
 sudo cp run-test.sh /opt/jmeter/run-test.sh
 sudo chmod 755 /opt/jmeter/run-test.sh
 ```
 
-## Jenkins Parameters
+## Jenkins EC2 discovery
+
+The pipeline expects the load generator to have:
 
 ```text
-THREADS
-RAMP_UP
-DURATION
-THROUGHPUT_RPM
-USE_CLIENT_CERT
-HOST_EXT
-HOST_INT
+Name=jmeter-load-generator
 ```
+
+## Runtime limits
+
+`run-test.sh` uses:
+
+```text
+--network host
+--cpus 16
+--memory 60g
+--memory-swap 60g
+--ulimit nofile=131072:131072
+```
+
+## JVM
+
+The Dockerfile uses:
+
+```text
+-Xms8g
+-Xmx48g
+-XX:MaxMetaspaceSize=1g
+-XX:+UseG1GC
+-XX:MaxGCPauseMillis=200
+-XX:+UseStringDeduplication
+```
+
+API/JMeter sample failures remain report-only. Runtime/infrastructure
+failures still fail the EC2 command/Jenkins execution.
+
+
+## Throughput unit
+
+This version uses requests per minute end-to-end.
+
+- Jenkins input: `THROUGHPUT_RPM`
+- JMeter Constant Throughput Timer: receives RPM directly
+- Smart report target: RPM
+- Smart report observed throughput: RPM
+- JSON/CSV summary fields: RPM
+
+Examples:
+
+- 600 RPM = 10 requests/second average
+- 50,000 RPM = about 833.33 requests/second average
+
+No RPS-to-RPM conversion is performed before configuring the JMeter
+Constant Throughput Timer because JMeter natively expects samples/minute.
+
+
+## 429 display policy
+
+HTTP `429 Too Many Requests` samples are retained in the JTL and overall
+test/error calculations, but rows with response code 429 are excluded from
+the **Sampler Performance Metrics** table in the smart detailed report.
+
+
+## Grouped response messages and bodies
+
+The smart report now groups both **PASSED and FAILED** sampler response
+messages and response bodies. Each grouped row includes a PASSED/FAILED
+status. HTTP `429` responses remain excluded from this grouped body section
+and from the Sampler Performance Metrics table. Raw JMeter result/error
+analytics remain available separately.
+
+Response-body capture remains bounded to 5,000 records to protect the load
+generator during high-volume tests.
+
+
+## Final HTTP 429 display policy
+
+HTTP `429 Too Many Requests` is hidden **only** from the
+**Sampler Performance Metrics** table.
+
+HTTP 429 is still retained in:
+
+- raw `result.jtl`
+- Total Samples / Failed Samples
+- overall error rate
+- Response Code Breakdown
+- Pass / Fail response-code summary
+- response-code distribution and other error analytics
+
+The existing policy that omits the repeated 429 response body remains unchanged.
+
+
+## Long-run timeout and cleanup fixes
+
+- Removed the fixed Jenkins 3-hour timeout.
+- Removed the short-lived Jenkins `assume-role` session because both EC2 instances use the same IAM role; Jenkins now uses the rotating EC2 instance-profile credentials directly.
+- Added pre-run cleanup of stale `jmeter-loadtest` containers.
+- Added `post { always { ... } }` remote cleanup so manual abort/failure stops the EC2 load container.
+- Added a cleanup trap inside `run-test.sh`.
+- Added an EC2-side hard runtime watchdog: `DURATION + RAMP_UP + 900 seconds` by default.
+- S3 results are not deleted by cleanup. Only temporary EC2/Jenkins runtime files and stale containers are removed.
+
+
+## S3 input cleanup
+
+The Jenkins `post { always { ... } }` cleanup now deletes the temporary
+input prefix for the current build after the remote JMeter container has
+been stopped/removed.
 
 Example:
 
 ```text
-THREADS=500
-RAMP_UP=30
-DURATION=600
-THROUGHPUT_RPM=12000
+s3://your-jmeter-input-bucket/jmeter-input/<job>/<build>/
 ```
 
-## Load Generator Resource Controls
+The cleanup is scoped to `S3_INPUT_URI` for the current build only.
+
+It removes temporary input objects such as:
+
+- `collection.json`
+- `environment.json`
+- `runtime.env`
+- `client.crt`
+- `client.key`
+
+It does **not** delete anything under `S3_RESULT_URI`.
+
+The cleanup runs on success, failure, or Jenkins abort, after the remote
+EC2/container cleanup attempt.
+
+
+## Dynamic SSM execution timeout
+
+The Jenkins pipeline calculates the AWS Systems Manager execution timeout
+automatically from the requested test duration:
 
 ```text
-JMETER_DOCKER_CPUS=4
-JMETER_DOCKER_MEMORY=12g
-JMETER_DOCKER_MEMORY_SWAP=12g
-JMETER_NOFILE=65535
-HARD_RUNTIME_GRACE_SECONDS=900
+SSM execution timeout =
+DURATION + RAMP_UP + 7200 seconds
 ```
 
-Adjust these values to match your EC2 instance and test plan.
+This avoids the default 1-hour `AWS-RunShellScript` execution timeout while
+keeping the pipeline generic for short and long tests. No timeout value needs
+to be changed manually when `DURATION` changes.
 
-## Cleanup
 
-The framework cleans stale load-test containers before a new run and performs
-remote cleanup after success, failure, or Jenkins abort. It also removes the
-current build's temporary S3 input prefix while retaining the S3 result prefix.
+## Public repository configuration
 
-## Security
+This repository contains placeholders and example values only. Before deployment, configure your own AWS account, Region, ECR repository, S3 buckets, EC2 instance, Jenkins credentials, API endpoints, and authentication settings.
 
-Never commit real credentials, tokens, private keys, client certificates,
-production Postman environments, internal endpoints, customer payloads, JTL
-files, or production logs.
+### Long-running tests
 
-See [`SECURITY.md`](SECURITY.md).
+The Jenkins pipeline calculates the SSM execution timeout dynamically:
 
-## Publishing
+`DURATION + RAMP_UP + 7200 seconds`
 
-This public edition contains only generic/example infrastructure values. Review
-any changes you add for employer/client confidentiality and licensing before
-publishing them.
+The EC2 runner also uses a hard watchdog. The watchdog timer and monitor are explicitly terminated and reaped after JMeter completes so an orphaned timer cannot keep the SSM command in `InProgress`.
 
-## License
+> AWS Systems Manager `AWS-RunShellScript` has a finite execution-time limit. Keep requested tests plus grace within the supported SSM limit.
 
-MIT License. See [LICENSE](LICENSE).
+### Security
+
+Do not commit access keys, secret keys, bearer tokens, private certificates, PKCS#12 files, Jenkins credentials, production hostnames, account IDs, or private test data.

@@ -15,10 +15,10 @@ ARG JMETER_HOME=/opt/apache-jmeter-${JMETER_VERSION}
 
 ENV JMETER_HOME=${JMETER_HOME}
 ENV PATH="${JMETER_HOME}/bin:${PATH}"
-ENV AWS_DEFAULT_REGION=us-east-1
+ENV AWS_DEFAULT_REGION=ap-southeast-1
 ENV PYTHONUNBUFFERED=1
 ENV JVM_ARGS="-Djava.awt.headless=true -Djava.util.prefs.userRoot=/tmp/.java -Djava.io.tmpdir=/tmp"
-ENV HEAP="-Xms2g -Xmx8g -XX:MaxMetaspaceSize=512m -XX:+UseG1GC -XX:MaxGCPauseMillis=200 -XX:+UseStringDeduplication"
+ENV HEAP="-Xms8g -Xmx48g -XX:MaxMetaspaceSize=1g -XX:+UseG1GC -XX:MaxGCPauseMillis=200 -XX:+UseStringDeduplication"
 
 RUN apk add --no-cache \
         aws-cli \
