@@ -1,0 +1,36 @@
+aws_region   = "us-east-1"
+project_name = "jmeter-load-test"
+
+# Existing network
+vpc_id    = "vpc-0123456789abcdef0"
+subnet_id = "subnet-0123456789abcdef0"
+
+# Load generator
+instance_type         = "m7i.4xlarge"
+root_volume_size_gb   = 100
+ec2_name_tag          = "jmeter-load-generator"
+associate_public_ip_address = false
+
+# Recommended public example:
+# restrict this to the destinations your JMeter host actually requires.
+allowed_egress_cidrs = ["0.0.0.0/0"]
+
+# Managed resources
+create_s3_buckets     = true
+create_ecr_repository = true
+
+ecr_repository_name = "jmeter-loadtest"
+
+# Defaults shown below are intentionally conservative for a public example.
+# For a larger load generator, override them based on the EC2 size.
+jmeter_docker_cpus        = 4
+jmeter_docker_memory      = "12g"
+jmeter_docker_memory_swap = "12g"
+jmeter_nofile             = 65535
+
+hard_runtime_grace_seconds = 900
+
+common_tags = {
+  Environment = "test"
+  Owner       = "platform-engineering"
+}

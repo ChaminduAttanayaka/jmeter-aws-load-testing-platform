@@ -1,0 +1,10 @@
+{
+  "name": "Example Environment",
+  "values": [
+    {
+      "key": "baseUrl",
+      "value": "https://example.com",
+      "enabled": true
+    }
+  ]
+}

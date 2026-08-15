@@ -1,0 +1,45 @@
+# Secrets / credentials
+.env
+.env.*
+!config/runtime.env.example
+runtime.env
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# Test artifacts
+*.jtl
+*.log
+error-responses.jsonl
+report/
+output/
+recovery/
+
+# Archives
+*.zip
+*.tar
+*.tgz
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform.tfvars
+crash.log
+crash.*.log
+.terraform.lock.hcl

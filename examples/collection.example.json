@@ -1,0 +1,25 @@
+{
+  "info": {
+    "name": "Example Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Example Health Check",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "https://example.com/health",
+          "protocol": "https",
+          "host": [
+            "example",
+            "com"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+dnf update -y
+dnf install -y docker awscli
+
+systemctl enable --now docker
+
+if systemctl list-unit-files | grep -q '^amazon-ssm-agent.service'; then
+  systemctl enable --now amazon-ssm-agent
+fi
+
+mkdir -p /opt/jmeter/jobs /var/log/jmeter
+chmod 755 /opt/jmeter
+chmod 750 /opt/jmeter/jobs /var/log/jmeter
+
+cat >/etc/security/limits.d/99-jmeter.conf <<EOF
+* soft nofile ${jmeter_nofile}
+* hard nofile ${jmeter_nofile}
+root soft nofile ${jmeter_nofile}
+root hard nofile ${jmeter_nofile}
+EOF
+
+mkdir -p /etc/systemd/system/docker.service.d
+cat >/etc/systemd/system/docker.service.d/limits.conf <<EOF
+[Service]
+LimitNOFILE=${jmeter_nofile}
+EOF
+
+mkdir -p /etc/docker
+cat >/etc/docker/daemon.json <<'EOF'
+{
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "100m",
+    "max-file": "3"
+  }
+}
+EOF
+
+cat >/etc/profile.d/jmeter-loadtest.sh <<EOF
+export AWS_REGION='${aws_region}'
+export AWS_DEFAULT_REGION='${aws_region}'
+export JMETER_IMAGE='${jmeter_image}'
+export JMETER_DOCKER_CPUS='${jmeter_docker_cpus}'
+export JMETER_DOCKER_MEMORY='${jmeter_docker_memory}'
+export JMETER_DOCKER_MEMORY_SWAP='${jmeter_docker_memory_swap}'
+export JMETER_NOFILE='${jmeter_nofile}'
+export HARD_RUNTIME_GRACE_SECONDS='${hard_runtime_grace_seconds}'
+EOF
+
+systemctl daemon-reload
+systemctl restart docker
