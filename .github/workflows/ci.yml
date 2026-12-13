@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Ruff
-        run: pip install --quiet ruff && ruff check scripts/
+        run: pip install --quiet "ruff==0.16.9" && ruff check scripts/
       - name: Compile
         run: python -m py_compile scripts/*.py
 

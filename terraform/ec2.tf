@@ -7,13 +7,13 @@ resource "aws_instance" "jmeter" {
   associate_public_ip_address = var.associate_public_ip_address
 
   user_data = templatefile("${path.module}/user-data.sh.tftpl", {
-    aws_region                    = var.aws_region
-    jmeter_image                  = local.ecr_repository_url != "" ? "${local.ecr_repository_url}:latest" : ""
-    jmeter_docker_cpus            = var.jmeter_docker_cpus
-    jmeter_docker_memory          = var.jmeter_docker_memory
-    jmeter_docker_memory_swap     = var.jmeter_docker_memory_swap
-    jmeter_nofile                 = var.jmeter_nofile
-    hard_runtime_grace_seconds    = var.hard_runtime_grace_seconds
+    aws_region                 = var.aws_region
+    jmeter_image               = local.ecr_repository_url != "" ? "${local.ecr_repository_url}:latest" : ""
+    jmeter_docker_cpus         = var.jmeter_docker_cpus
+    jmeter_docker_memory       = var.jmeter_docker_memory
+    jmeter_docker_memory_swap  = var.jmeter_docker_memory_swap
+    jmeter_nofile              = var.jmeter_nofile
+    hard_runtime_grace_seconds = var.hard_runtime_grace_seconds
   })
 
   metadata_options {
