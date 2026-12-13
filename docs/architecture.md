@@ -1,29 +1,13 @@
 # Architecture
 
-```text
-Jenkins Agent
-    |
-    | 1. Upload collection/environment/runtime inputs
-    v
-Amazon S3 (temporary input prefix)
-    |
-    | 2. AWS Systems Manager Run Command
-    v
-Dedicated EC2 Load Generator
-    |
-    | 3. Pull Docker image from ECR
-    v
-Docker + Apache JMeter
-    |
-    | 4. Execute API load test
-    v
-Target APIs
-    |
-    | 5. Generate JTL / JMeter dashboard / smart report
-    v
-Amazon S3 (results prefix)
-    |
-    | 6. Jenkins verifies results
-    v
-Cleanup temporary S3 inputs + stale EC2 container state
+```mermaid
+flowchart LR
+    TF[Terraform] -.->|provisions| EC2 & ECR & S3 & IAM[IAM role and instance profile] & CW[CloudWatch]
+    J[Jenkins pipeline] -->|1. upload collection, environment, runtime.env| S3[(Amazon S3)]
+    J -->|2. SSM Run Command: run-test.sh| EC2[EC2 load generator]
+    EC2 -->|3. docker pull| ECR[(Amazon ECR: JMeter image)]
+    EC2 -->|4. load test traffic| API[Target APIs]
+    EC2 -->|5. JTL, HTML dashboard, smart report| S3
+    J -->|6. verify results, clean temporary inputs| S3
+    EC2 -.->|logs and metrics| CW
 ```
