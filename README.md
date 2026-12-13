@@ -1,6 +1,24 @@
-# JMeter EC2 m7i.4xlarge - Final Fine-Tuned Package
+# JMeter AWS Load Testing Platform
 
-## Target
+[![ci](https://github.com/ChaminduAttanayaka/jmeter-aws-load-testing-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/ChaminduAttanayaka/jmeter-aws-load-testing-platform/actions/workflows/ci.yml)
+
+Automated API performance testing on AWS: Jenkins drives Apache JMeter in Docker on a dedicated EC2 load generator over SSM, with inputs and reports in S3 and infrastructure provisioned by Terraform.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    TF[Terraform] -.->|provisions| EC2 & ECR & S3 & IAM[IAM role and instance profile] & CW[CloudWatch]
+    J[Jenkins pipeline] -->|1. upload collection, environment, runtime.env| S3[(Amazon S3)]
+    J -->|2. SSM Run Command: run-test.sh| EC2[EC2 load generator]
+    EC2 -->|3. docker pull| ECR[(Amazon ECR: JMeter image)]
+    EC2 -->|4. load test traffic| API[Target APIs]
+    EC2 -->|5. JTL, HTML dashboard, smart report| S3
+    J -->|6. verify results, clean temporary inputs| S3
+    EC2 -.->|logs and metrics| CW
+```
+
+## Load generator profile
 
 - EC2: `m7i.4xlarge`
 - Architecture: `x86_64` / `linux/amd64`
@@ -55,7 +73,7 @@ ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/jmeter-loadtest:latest
 
 ## Prepare EC2
 
-Copy `prepare-jmeter-ec2-m7i.sh` and run:
+Copy `prepare-jmeter-ec2-m7i.sh` to an m7i.4xlarge (or any x86_64 host with 16 vCPU and 64 GiB RAM, which `run-test.sh` expects) and run:
 
 ```bash
 chmod +x prepare-jmeter-ec2-m7i.sh
@@ -105,7 +123,6 @@ The Dockerfile uses:
 API/JMeter sample failures remain report-only. Runtime/infrastructure
 failures still fail the EC2 command/Jenkins execution.
 
-
 ## Throughput unit
 
 This version uses requests per minute end-to-end.
@@ -124,13 +141,11 @@ Examples:
 No RPS-to-RPM conversion is performed before configuring the JMeter
 Constant Throughput Timer because JMeter natively expects samples/minute.
 
-
 ## 429 display policy
 
 HTTP `429 Too Many Requests` samples are retained in the JTL and overall
 test/error calculations, but rows with response code 429 are excluded from
 the **Sampler Performance Metrics** table in the smart detailed report.
-
 
 ## Grouped response messages and bodies
 
@@ -143,8 +158,7 @@ analytics remain available separately.
 Response-body capture remains bounded to 5,000 records to protect the load
 generator during high-volume tests.
 
-
-## Final HTTP 429 display policy
+## HTTP 429 display policy
 
 HTTP `429 Too Many Requests` is hidden **only** from the
 **Sampler Performance Metrics** table.
@@ -160,7 +174,6 @@ HTTP 429 is still retained in:
 
 The existing policy that omits the repeated 429 response body remains unchanged.
 
-
 ## Long-run timeout and cleanup fixes
 
 - Removed the fixed Jenkins 3-hour timeout.
@@ -170,7 +183,6 @@ The existing policy that omits the repeated 429 response body remains unchanged.
 - Added a cleanup trap inside `run-test.sh`.
 - Added an EC2-side hard runtime watchdog: `DURATION + RAMP_UP + 900 seconds` by default.
 - S3 results are not deleted by cleanup. Only temporary EC2/Jenkins runtime files and stale containers are removed.
-
 
 ## S3 input cleanup
 
@@ -199,7 +211,6 @@ It does **not** delete anything under `S3_RESULT_URI`.
 The cleanup runs on success, failure, or Jenkins abort, after the remote
 EC2/container cleanup attempt.
 
-
 ## Dynamic SSM execution timeout
 
 The Jenkins pipeline calculates the AWS Systems Manager execution timeout
@@ -213,7 +224,6 @@ DURATION + RAMP_UP + 7200 seconds
 This avoids the default 1-hour `AWS-RunShellScript` execution timeout while
 keeping the pipeline generic for short and long tests. No timeout value needs
 to be changed manually when `DURATION` changes.
-
 
 ## Public repository configuration
 
