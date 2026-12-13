@@ -5,8 +5,12 @@ S3_INPUT_URI="${1:-}"
 S3_RESULT_URI="${2:-}"
 BUILD_ID="${3:-manual}"
 
-IMAGE="${JMETER_IMAGE:-${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/jmeter-loadtest:latest}"
 REGION="${AWS_REGION:-ap-southeast-1}"
+if [[ -z "${JMETER_IMAGE:-}" && -z "${AWS_ACCOUNT_ID:-}" ]]; then
+  echo "[ERROR] Set JMETER_IMAGE, or set AWS_ACCOUNT_ID to build the default ECR image name." >&2
+  exit 1
+fi
+IMAGE="${JMETER_IMAGE:-${AWS_ACCOUNT_ID:-}.dkr.ecr.${REGION}.amazonaws.com/jmeter-loadtest:latest}"
 CONTAINER_NAME="jmeter-loadtest"
 JOB_DIR="/opt/jmeter/jobs/${BUILD_ID}"
 ENV_FILE="${JOB_DIR}/runtime.env"
