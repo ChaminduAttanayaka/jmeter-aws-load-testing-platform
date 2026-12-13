@@ -5,9 +5,6 @@
  * ============================================================
  */
 
-def aws_service_user_credentials_id = 'AWS'
-def aws_service_role_account_id = '${AWS_ACCOUNT_ID}'
-def aws_service_role_account_name = 'SharedOrganizationAccountAccessRole'
 def aws_region = 'ap-southeast-1'
 
 def s3_input_bucket = 'your-jmeter-input-bucket'

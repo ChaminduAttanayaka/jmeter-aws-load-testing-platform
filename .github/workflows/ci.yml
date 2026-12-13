@@ -50,3 +50,14 @@ jobs:
         run: terraform init -backend=false
       - name: Validate
         run: terraform validate
+
+  jenkins-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: npm-groovy-lint
+        run: npx --yes npm-groovy-lint --failon error pipeline.groovy
