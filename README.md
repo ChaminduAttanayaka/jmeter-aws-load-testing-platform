@@ -52,6 +52,16 @@ The Jenkins agent and the JMeter EC2 host are separate machines. The JMeter host
 
 TLS, Auth0, S3, JMeter HTTP networking, mTLS and report generation remain.
 
+## Prebuilt image
+
+Every change to the image is built by GitHub Actions and published to GitHub Container Registry:
+
+```bash
+docker pull ghcr.io/chaminduattanayaka/jmeter-loadtest:latest
+```
+
+Tags: `latest` (main branch) and `sha-<commit>` for an exact build. To run the image from your own ECR instead, build and push it as below.
+
 ## Build image
 
 ```bash
