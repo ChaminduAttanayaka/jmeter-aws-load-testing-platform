@@ -1,0 +1,5 @@
+# Show the real stack in the GitHub language bar
+*.groovy linguist-detectable
+*.tf linguist-detectable
+pipeline.groovy linguist-language=Groovy
+examples/** linguist-documentation
