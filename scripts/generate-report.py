@@ -1846,7 +1846,7 @@ tbody tr:hover {{
 <section class="hero">
     <p class="eyebrow">Performance Engineering</p>
 
-    <h1>JMeter Load Test — Detailed Analysis</h1>
+    <h1>JMeter Load Test: Detailed Analysis</h1>
 
     <p class="hero-sub">
         Smart execution summary generated directly from JMeter result.jtl.
