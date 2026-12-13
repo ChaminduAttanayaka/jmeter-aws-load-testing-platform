@@ -10,7 +10,6 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-
 VAR_PATTERN = re.compile(r"\{\{\s*([^{}]+?)\s*\}\}")
 
 

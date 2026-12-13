@@ -138,7 +138,7 @@ def normalize_error_response_body(body):
         )
 
         normalized = pattern.sub(
-            rf"\1[DYNAMIC]\2",
+            r"\1[DYNAMIC]\2",
             normalized,
         )
 
@@ -427,7 +427,6 @@ def main():
 
         with open(
             error_response_file,
-            "r",
             encoding="utf-8",
             errors="replace",
         ) as error_handle:
@@ -482,7 +481,6 @@ def main():
 
     with open(
         result_file,
-        "r",
         encoding="utf-8-sig",
         errors="replace",
         newline="",
@@ -2496,7 +2494,6 @@ tbody tr:hover {{
 
         with open(
             index_path,
-            "r",
             encoding="utf-8",
             errors="replace",
         ) as handle:

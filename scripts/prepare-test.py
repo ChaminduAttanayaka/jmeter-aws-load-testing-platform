@@ -7,8 +7,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from urllib.parse import urlparse, parse_qsl
-
+from urllib.parse import parse_qsl
 
 # ============================================================
 # LOGGING
@@ -199,7 +198,7 @@ def create_http_arguments_container():
 
 def load_json(filename):
     try:
-        with open(filename, "r", encoding="utf-8") as file:
+        with open(filename, encoding="utf-8") as file:
             return json.load(file)
     except Exception as exc:
         fail(f"Unable to read {filename}: {exc}")

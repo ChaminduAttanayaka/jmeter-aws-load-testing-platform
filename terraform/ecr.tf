@@ -18,9 +18,9 @@ resource "aws_ecr_lifecycle_policy" "jmeter" {
         rulePriority = 1
         description  = "Keep the latest 20 images"
         selection = {
-          tagStatus     = "any"
-          countType     = "imageCountMoreThan"
-          countNumber   = 20
+          tagStatus   = "any"
+          countType   = "imageCountMoreThan"
+          countNumber = 20
         }
         action = {
           type = "expire"

@@ -1,0 +1,5 @@
+ignored:
+  # apk package pins break when Alpine rotates versions; the base image tag is pinned instead
+  - DL3018
+  # CLIENT_CERT and CLIENT_KEY hold file names, not secret values
+  - DL3064
