@@ -18,6 +18,8 @@ flowchart LR
     EC2 -.->|logs and metrics| CW
 ```
 
+The Jenkins agent and the JMeter EC2 host are separate machines. The JMeter host does not need to be a Jenkins agent.
+
 ## Load generator profile
 
 - EC2: `m7i.4xlarge`
@@ -30,14 +32,6 @@ flowchart LR
 - nofile: 131072
 - JMeter: non-GUI
 - JVM: Xms8g / Xmx48g / MaxMetaspaceSize=1g / G1GC
-
-## Architecture
-
-Jenkins agent -> S3 input -> SSM Run Command -> dedicated m7i EC2 ->
-Docker/JMeter -> target APIs -> S3 results -> Jenkins verification.
-
-The Jenkins agent and JMeter EC2 are separate machines. The JMeter host
-does not need to be a Jenkins agent.
 
 ## Removed from the JMeter runtime
 
@@ -140,12 +134,6 @@ Examples:
 
 No RPS-to-RPM conversion is performed before configuring the JMeter
 Constant Throughput Timer because JMeter natively expects samples/minute.
-
-## 429 display policy
-
-HTTP `429 Too Many Requests` samples are retained in the JTL and overall
-test/error calculations, but rows with response code 429 are excluded from
-the **Sampler Performance Metrics** table in the smart detailed report.
 
 ## Grouped response messages and bodies
 
